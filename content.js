@@ -1,11 +1,3 @@
-
-// Getting size of canvas for ball bounce
-
-chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-  const activeTab = tabs[0];
-  console.log(`Width: ${activeTab.width}, Height: ${activeTab.height}`);
-});
-
 // content.js - This runs on every web page
 
 (function() {
