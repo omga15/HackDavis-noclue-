@@ -168,7 +168,7 @@
 <!-- TIMER SETTING -->
 <div class="section">
   <label>Timer (minutes)</label>
-  <input type="number" id="timer" value="15" min="0.01" max="120">
+  <input type="number" id="timer" value="0.01" min="0.001" max="120">
 </div>
 
 
@@ -176,17 +176,19 @@
 <div class="section">
   <label>Ball Count</label>
   <div class="ball-count">
-    <input type="text" id="ball" placeholder="Amount of Balls">
+    <input type="text" id="ballCount" value = "5" placeholder="Amount of Balls">
   </div>
 </div>
 
 
+
 <!-- START BUTTON -->
 <div class = "start-button">
-<button id="startBtn">Start Focus Timer</button>
+<button id="startBtn">Start</button>
 </div>
-
-
+<div class="section">
+<button id="clearBallsBtn">Clear</button>
+</div>
 <script src="popup.js"></script>
 
 

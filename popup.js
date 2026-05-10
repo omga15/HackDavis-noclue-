@@ -55,3 +55,25 @@ document.getElementById('startBtn')
   );
 
 });
+
+// =========================
+// Clear BUTTON
+// =========================
+document.getElementById("clearBallsBtn")
+.addEventListener("click", () => {
+
+  chrome.tabs.query(
+    { active: true, currentWindow: true },
+    (tabs) => {
+
+      chrome.tabs.sendMessage(
+        tabs[0].id,
+        {
+          action: "clearBalls"
+        }
+      );
+
+    }
+  );
+
+});

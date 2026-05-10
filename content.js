@@ -13,7 +13,7 @@ console.log("🔥 content.js is running");
 
   overlay.innerHTML = `
     <div class="overlay-header">
-      <h3>Focus Overlay</h3>
+      <h3>Motivational messages</h3>
       <button class="close-btn">×</button>
     </div>
 
@@ -29,15 +29,52 @@ console.log("🔥 content.js is running");
   `;
 
   document.body.appendChild(overlay);
+  overlay.style.display = "none";
 
   // =========================
   // TIMER LOGIC
   // =========================
-  let timeLeft = 1 * 2; // 30 minutes
-  let isPaused = false;
-  const timerEl = overlay.querySelector("#timer");
+  chrome.runtime.onMessage.addListener((request) => {
+     if (request.action === "startFocus") {
+
+    timeLeft = request.timer * 60;
+
+    ballAmount = request.ballCount;
+
+    clearInterval(timerInterval);
+
+    updateTimer();
+
+    timerInterval = setInterval(updateTimer, 1000);
+
+    overlay.style.display = "block";
+    
+     } 
+  if (request.action === 'toggleOverlay') {
+    overlay.style.display =
+      request.enabled ? 'block' : 'none';
+  }
+  
+ if (request.action === "clearBalls") {
+    document.querySelectorAll(".motivational-ball").forEach(ball => {
+      ball.remove();
+    });
+    
+  }
+});
+
+let isPaused = false;
+let timeLeft = 0;
+let ballAmount = 0;
+let timerInterval = null;
+
+const timerEl = overlay.querySelector("#timer");
+const pauseBtn = overlay.querySelector("#pauseBtn");
 
   function updateTimer() {
+    if (isPaused) {
+    return;
+  }
     const minutes = Math.floor(timeLeft / 60);
     const seconds = timeLeft % 60;
 
@@ -52,11 +89,9 @@ console.log("🔥 content.js is running");
     }
   }
 
-  const timerInterval = setInterval(updateTimer, 1000);
-
   function onTimerEnd() {
     timerEl.textContent = "DONE!";
-    for(let i = 0; i < 5; i++){
+    for(let i = 0; i < ballAmount; i++){
       spawnBall(); // trigger your ball system here
     } 
     console.log("Timer finished!");
@@ -76,6 +111,7 @@ console.log("🔥 content.js is running");
   // =========================
   function spawnBall() {
   const ball = document.createElement("div");
+  ball.className = "motivational-ball"; 
 
   ball.style.width = "40px";
   ball.style.height = "40px";
@@ -85,14 +121,14 @@ console.log("🔥 content.js is running");
   ball.style.zIndex = "999999";
 
   document.body.appendChild(ball);
-
+  
   //  RANDOM START POSITION
   let x = Math.random() * (window.innerWidth - 40);
   let y = Math.random() * (window.innerHeight - 40);
 
   //  RANDOM SPEED
-  let dx = (Math.random() - 0.5) * 3;
-  let dy = (Math.random() - 0.5) * 3;
+  let dx = (Math.random() - 0.5) * 2.5;
+  let dy = (Math.random() - 0.5) * 2.5;
 
   function move() {
     x += dx;
@@ -109,6 +145,7 @@ console.log("🔥 content.js is running");
   }
   move();
   
+ 
 
   ball.addEventListener("click", () => {
   const quoteBox = document.createElement("div");
@@ -202,12 +239,7 @@ console.log("🔥 content.js is running");
   // =========================
   // POPUP COMMUNICATION
   // =========================
-  chrome.runtime.onMessage.addListener((request) => {
-  if (request.action === 'toggleOverlay') {
-    overlay.style.display =
-      request.enabled ? 'block' : 'none';
-  }
-});
+  
   
 
   // =========================
