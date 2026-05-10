@@ -1,4 +1,4 @@
-// content.js - Overlay + Timer + Ball Hook
+// content.js - Task-Based Focus Timer with Pause
 console.log("🔥 content.js is running");
 
 (function () {
@@ -13,128 +13,237 @@ console.log("🔥 content.js is running");
 
   overlay.innerHTML = `
     <div class="overlay-header">
-      <h3>Focus Overlay</h3>
+      <h3>🍅 Focus Timer</h3>
       <button class="close-btn">×</button>
     </div>
 
     <div class="overlay-body">
+      <div class="current-time" id="currentTime">--:--</div>
+      
       <p>Time remaining:</p>
       <h2 id="timer">00:00</h2>
-
-      <button class="demo-btn">Click Me</button>
+      
+      <div class="controls">
+        <button class="control-btn" id="pauseBtn">Pause</button>
+        <button class="control-btn secondary" id="clearBtn">Clear Tasks</button>
+      </div>
     </div>
   `;
+  console.log("🔥 content.js is finished overlay");
 
+  overlay.style.display = "none";
   document.body.appendChild(overlay);
 
   // =========================
   // TIMER LOGIC
   // =========================
-  let timeLeft = 1 * 2; // 30 minutes
+  let timeLeft = 0;
+  let isPaused = false;
+  let savedTasks = [];
   const timerEl = overlay.querySelector("#timer");
+  const pauseBtn = overlay.querySelector("#pauseBtn");
+  const currentTimeEl = overlay.querySelector("#currentTime");
+
+  // Update current time display
+  function updateCurrentTime() {
+    const now = new Date();
+    const hours = now.getHours();
+    const minutes = now.getMinutes();
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours % 12 || 12;
+    
+    currentTimeEl.textContent = 
+      `${displayHours}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+  }
+
+  setInterval(updateCurrentTime, 1000);
+  updateCurrentTime();
 
   function updateTimer() {
+    if (isPaused) return; // Don't count down when paused
+    
     const minutes = Math.floor(timeLeft / 60);
     const seconds = timeLeft % 60;
 
     timerEl.textContent =
       `${minutes}:${seconds.toString().padStart(2, "0")}`;
 
-    if (timeLeft > 0) {
-      timeLeft--;
-    } else {
-      clearInterval(timerInterval);
-      onTimerEnd();
+    if (timeLeft <= 0) {
+    clearInterval(timerInterval);
+    onTimerEnd();
+    return;
     }
-  }
+    timeLeft--;
+    }
 
-  const timerInterval = setInterval(updateTimer, 1000);
+  let timerInterval = null;
 
   function onTimerEnd() {
-    timerEl.textContent = "DONE!";
-    for(let i = 1; i < 5; i++){
-      spawnBall(); // trigger your ball system here
-    } 
-    console.log("Timer finished!");
+    timerEl.textContent = "DONE! 🎉";
+    pauseBtn.style.display = 'none';
+    
+    // Spawn one ball per task
+    savedTasks.forEach((task, index) => {
+      setTimeout(() => spawnBall(task), index * 150); // Stagger spawning
+    });
+    
+    console.log("Timer finished! Spawning", savedTasks.length, "balls with tasks");
   }
 
   // =========================
-  // BALL (NO GRAVITY VERSION)
+  // PAUSE/RESUME
   // =========================
-  function spawnBall() {
-  const ball = document.createElement("div");
+  pauseBtn.addEventListener('click', () => {
+    isPaused = !isPaused;
+    pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+    pauseBtn.classList.toggle('paused', isPaused);
+  });
 
-  ball.style.width = "40px";
-  ball.style.height = "40px";
-  ball.style.borderRadius = "50%";
-  ball.style.background = "red";
-  ball.style.position = "fixed";
-  ball.style.zIndex = "999999";
+  // =========================
+  // BALL SYSTEM (TASK-BASED)
+  // =========================
 
-  document.body.appendChild(ball);
+  const balls = []; // List of all balls
 
-  // 🟢 RANDOM START POSITION
-  let x = Math.random() * (window.innerWidth - 40);
-  let y = Math.random() * (window.innerHeight - 40);
+  function spawnBall(taskText) {
+    const ball = document.createElement("div");
 
-  // 🟢 RANDOM SPEED
-  let dx = (Math.random() - 0.5) * 3;
-  let dy = (Math.random() - 0.5) * 3;
+    ball.style.width = "50px";
+    ball.style.height = "50px";
+    ball.style.borderRadius = "50%";
+    
+    // Random colors for variety
+    const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#feca57', '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3'];
+    ball.style.background = colors[Math.floor(Math.random() * colors.length)];
+    
+    ball.style.position = "fixed";
+    ball.style.zIndex = "999999";
+    ball.style.boxShadow = "0 6px 12px rgba(0,0,0,0.3)";
+    ball.style.cursor = "pointer";
+    ball.style.transition = "transform 0.1s";
 
-  function move() {
-    x += dx;
-    y += dy;
+    // Hover effect
+    ball.addEventListener('mouseenter', () => {
+      ball.style.transform = 'scale(1.1)';
+    });
+    ball.addEventListener('mouseleave', () => {
+      ball.style.transform = 'scale(1)';
+    });
 
-    // bounce
-    if (x <= 0 || x >= window.innerWidth - 40) dx *= -1;
-    if (y <= 0 || y >= window.innerHeight - 40) dy *= -1;
+    document.body.appendChild(ball);
 
-    ball.style.left = x + "px";
-    ball.style.top = y + "px";
+    // Random start position
+    let x = Math.random() * (window.innerWidth - 50);
+    let y = Math.random() * (window.innerHeight - 50);
 
-    requestAnimationFrame(move);
+    // Random velocity
+    let dx = (Math.random() - 0.5) * 3;
+    let dy = (Math.random() - 0.5) * 3;
+
+    // Store ball object with its task
+    const obj = { el: ball, x, y, dx, dy, task: taskText };
+    balls.push(obj);
+
+    // Click → Show task and remove ball
+    ball.addEventListener("click", () => {
+      ball.remove();
+
+      const index = balls.indexOf(obj);
+      if (index > -1) {
+        balls.splice(index, 1);
+      }
+
+      // Show the task in a popup
+      showTaskPopup(taskText);
+    });
   }
 
-  move();
+  function showTaskPopup(taskText) {
+    const popup = document.createElement("div");
 
-  ball.addEventListener("click", () => {
-  const quoteBox = document.createElement("div");
+    popup.innerHTML = `
+      <div style="font-size: 14px; color: #999; margin-bottom: 8px;">Break Task:</div>
+      <div style="font-size: 18px; font-weight: 600;">${escapeHtml(taskText)}</div>
+    `;
 
-  const quotes = [
-    "Keep going — you're doing better than you think.",
-    "Small steps still count.",
-    "You are capable of more than you realize.",
-    "Focus on progress, not perfection."
-  ];
+    popup.style.position = "fixed";
+    popup.style.top = "20%";
+    popup.style.left = "50%";
+    popup.style.transform = "translateX(-50%)";
+    popup.style.padding = "20px 30px";
+    popup.style.background = "rgba(0,0,0,0.9)";
+    popup.style.color = "white";
+    popup.style.borderRadius = "12px";
+    popup.style.zIndex = "9999999";
+    popup.style.maxWidth = "80%";
+    popup.style.textAlign = "center";
+    popup.style.boxShadow = "0 10px 30px rgba(0,0,0,0.5)";
+    popup.style.animation = "fadeIn 0.3s ease-in-out";
 
-  const randomQuote =
-    quotes[Math.floor(Math.random() * quotes.length)];
+    // Add fade in animation
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+        to { opacity: 1; transform: translateX(-50%) translateY(0); }
+      }
+    `;
+    document.head.appendChild(style);
 
-    quoteBox.textContent = randomQuote;
+    document.body.appendChild(popup);
 
-    // style it
-    quoteBox.style.position = "fixed";
-    quoteBox.style.top = "20%";
-    quoteBox.style.left = "50%";
-    quoteBox.style.transform = "translateX(-50%)";
-    quoteBox.style.padding = "15px 20px";
-    quoteBox.style.background = "rgba(0,0,0,0.85)";
-    quoteBox.style.color = "white";
-    quoteBox.style.borderRadius = "12px";
-    quoteBox.style.fontSize = "16px";
-    quoteBox.style.zIndex = "999999";
-    quoteBox.style.textAlign = "center";
-
-    document.body.appendChild(quoteBox);
-
-    // remove after 3 seconds
     setTimeout(() => {
-      quoteBox.remove();
+      popup.style.animation = "fadeOut 0.3s ease-in-out";
+      setTimeout(() => popup.remove(), 300);
     }, 3000);
-});
-}
+  }
 
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
 
+  // =========================
+  // ANIMATION LOOP (ALL BALLS)
+  // =========================
+
+  function moveBalls() {
+    for (let b of balls) {
+      b.x += b.dx;
+      b.y += b.dy;
+
+      // Wall bounce
+      if (b.x <= 0 || b.x >= window.innerWidth - 50) b.dx *= -1;
+      if (b.y <= 0 || b.y >= window.innerHeight - 50) b.dy *= -1;
+
+      b.el.style.left = b.x + "px";
+      b.el.style.top = b.y + "px";
+    }
+
+    // Ball-to-ball collision detection
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i];
+        const b = balls[j];
+
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < 50 && dist > 0) {
+          // Swap velocities (simple collision physics)
+          [a.dx, b.dx] = [b.dx, a.dx];
+          [a.dy, b.dy] = [b.dy, a.dy];
+        }
+      }
+    }
+
+    requestAnimationFrame(moveBalls);
+  }
+
+  // Start animation loop
+  moveBalls();
 
   // =========================
   // DRAG FUNCTIONALITY
@@ -186,18 +295,57 @@ console.log("🔥 content.js is running");
     overlay.style.display = 'none';
   });
 
-  overlay.querySelector('.demo-btn').addEventListener('click', () => {
-    alert('Button clicked in overlay!');
+  overlay.querySelector('#clearBtn').addEventListener('click', () => {
+    // Clear all balls
+    for (const b of balls) {
+      b.el.remove();
+    }
+    balls.length = 0;
   });
 
   // =========================
   // POPUP COMMUNICATION
   // =========================
   chrome.runtime.onMessage.addListener((request) => {
-    if (request.action === 'toggleOverlay') {
-      overlay.style.display =
-        overlay.style.display === 'none' ? 'block' : 'none';
+
+    // Start focus mode
+    if (request.action === 'startFocus') {
+
+      // Stop previous timer
+      clearInterval(timerInterval);
+
+      // Clear old balls
+      for (const b of balls) {
+        b.el.remove();
+      }
+      balls.length = 0;
+
+      // Save tasks for when timer ends
+      savedTasks = request.tasks;
+
+      // Reset pause state
+      isPaused = false;
+      pauseBtn.textContent = 'Pause';
+      pauseBtn.classList.remove('paused');
+      pauseBtn.style.display = 'inline-block';
+
+      // Set new timer
+      timeLeft = request.timer * 60;
+
+      // Update immediately
+      updateTimer();
+
+      // Start countdown
+      timerInterval = setInterval(updateTimer, 1000);
+
+      // Show overlay
+      overlay.style.display = 'block';
+
+      console.log("Started focus mode");
+      console.log("Timer:", request.timer, "minutes");
+      console.log("Tasks:", savedTasks);
     }
+
   });
 
   // =========================

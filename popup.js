@@ -91,6 +91,16 @@ document.getElementById('taskInput').addEventListener('keypress', (e) => {
   }
 });
 
+// //Toggle button
+// document.getElementById("overlayToggle").addEventListener("change", (e) => {
+//   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+//     chrome.tabs.sendMessage(tabs[0].id, {
+//       action: "toggleOverlay",
+//       enabled: e.target.checked
+//     });
+//   });
+// });
+
 // =========================
 // START BUTTON
 // =========================
@@ -114,5 +124,5 @@ document.getElementById('startBtn').addEventListener('click', () => {
   );
   
   // Optional: Close popup after starting
-  // window.close();
+  //window.close();
 });
