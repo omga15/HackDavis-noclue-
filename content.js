@@ -21,7 +21,10 @@ console.log("🔥 content.js is running");
       <p>Time remaining:</p>
       <h2 id="timer">00:00</h2>
 
-      <button class="demo-btn">Click Me</button>
+    <div class="controls">
+    <button class="control-btn" id="pauseBtn">Pause</button>
+    </div>
+      
     </div>
   `;
 
@@ -31,6 +34,7 @@ console.log("🔥 content.js is running");
   // TIMER LOGIC
   // =========================
   let timeLeft = 1 * 2; // 30 minutes
+  let isPaused = false;
   const timerEl = overlay.querySelector("#timer");
 
   function updateTimer() {
@@ -52,11 +56,20 @@ console.log("🔥 content.js is running");
 
   function onTimerEnd() {
     timerEl.textContent = "DONE!";
-    for(let i = 1; i < 5; i++){
+    for(let i = 0; i < 5; i++){
       spawnBall(); // trigger your ball system here
     } 
     console.log("Timer finished!");
   }
+  // =========================
+  // PAUSE/RESUME
+  // =========================
+  pauseBtn.addEventListener('click', () => {
+    isPaused = !isPaused;
+    pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+    pauseBtn.classList.toggle('paused', isPaused);
+  });
+
 
   // =========================
   // BALL (NO GRAVITY VERSION)
@@ -73,13 +86,13 @@ console.log("🔥 content.js is running");
 
   document.body.appendChild(ball);
 
-  // 🟢 RANDOM START POSITION
+  //  RANDOM START POSITION
   let x = Math.random() * (window.innerWidth - 40);
   let y = Math.random() * (window.innerHeight - 40);
 
-  // 🟢 RANDOM SPEED
-  let dx = (Math.random() - 0.5) * 6;
-  let dy = (Math.random() - 0.5) * 6;
+  //  RANDOM SPEED
+  let dx = (Math.random() - 0.5) * 3;
+  let dy = (Math.random() - 0.5) * 3;
 
   function move() {
     x += dx;
@@ -94,8 +107,8 @@ console.log("🔥 content.js is running");
 
     requestAnimationFrame(move);
   }
-
   move();
+  
 
   ball.addEventListener("click", () => {
   const quoteBox = document.createElement("div");
@@ -186,19 +199,16 @@ console.log("🔥 content.js is running");
     overlay.style.display = 'none';
   });
 
-  overlay.querySelector('.demo-btn').addEventListener('click', () => {
-    alert('Button clicked in overlay!');
-  });
-
   // =========================
   // POPUP COMMUNICATION
   // =========================
   chrome.runtime.onMessage.addListener((request) => {
-    if (request.action === 'toggleOverlay') {
-      overlay.style.display =
-        overlay.style.display === 'none' ? 'block' : 'none';
-    }
-  });
+  if (request.action === 'toggleOverlay') {
+    overlay.style.display =
+      request.enabled ? 'block' : 'none';
+  }
+});
+  
 
   // =========================
   // CENTER START POSITION
